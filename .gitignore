@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets / local config
+.env
+relay/.env
+
+# Node (see also web/.gitignore)
+node_modules/

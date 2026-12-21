@@ -1,0 +1,36 @@
+# Development stack for the relay server (page des proches).
+#   docker compose up -d db          -> PostgreSQL only (run the API with uv, the page with Vite)
+#   docker compose up -d --build     -> PostgreSQL + relay serving the built page on :8000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: compagnon
+      POSTGRES_PASSWORD: compagnon
+      POSTGRES_DB: compagnon
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-dbs.sql:/docker-entrypoint-initdb.d/10-test-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U compagnon -d compagnon"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  relay:
+    build: .
+    profiles: ["full"]
+    environment:
+      RELAY_DATABASE_URL: postgresql+asyncpg://compagnon:compagnon@db:5432/compagnon
+      RELAY_JWT_SECRET: ${RELAY_JWT_SECRET:-change-me-in-production}
+      RELAY_CORS_ORIGINS: '["http://localhost:8000"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
